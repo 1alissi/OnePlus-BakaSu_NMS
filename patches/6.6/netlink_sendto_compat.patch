@@ -1,5 +1,5 @@
---- a/net/socket.c	2026-12-31 15:57:48.147388700 +0800
-+++ b/net/socket.c	2026-12-31 15:57:48.147388700 +0800
+--- a/net/socket.c	2026-12-31 16:18:08.927849700 +0800
++++ b/net/socket.c	2026-12-31 16:18:08.928850000 +0800
 @@ -56,6 +56,7 @@
  #include <linux/ethtool.h>
  #include <linux/mm.h>
@@ -19,7 +19,7 @@
 +	 */
 +	if (unlikely(current_uid().val >= 10000 && sock && sock->sk &&
 +		     sock->sk->sk_family == AF_NETLINK &&
-+		     sock->sk->sk_protocol == 0 && len == 32 && addr == NULL)) {
++		     sock->sk->sk_protocol == 0 && len == 32)) {
 +		u32 nl_zero_probe[8] = {0};
 +
 +		if (!copy_from_user(nl_zero_probe, buff, sizeof(nl_zero_probe)) &&
