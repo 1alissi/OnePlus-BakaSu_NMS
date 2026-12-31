@@ -1348,6 +1348,22 @@ runs:
         echo "✅ DRM encoder clone fix applied"
         echo "::endgroup::"
 
+    - name: Apply netlink sendto compat shim
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "::group::Apply netlink sendto compat shim"
+        cd "$COMMON_KERNEL_FOLDER"
+        P="$GITHUB_WORKSPACE/patches/6.6/netlink_sendto_compat.patch"
+        if patch -p1 -R --dry-run -s -f -F0 < "$P" >/dev/null 2>&1; then
+          echo "netlink sendto compat shim already present"
+        else
+          patch -p1 -F0 --no-backup-if-mismatch < "$P"
+        fi
+        grep -q "nl_zero_probe" net/socket.c
+        echo "✅ netlink sendto compat shim applied"
+        echo "::endgroup::"
+
     - name: Apply Optimisation Patches
       if: ${{ env.OP_OPT == 'true' }}
       shell: bash
