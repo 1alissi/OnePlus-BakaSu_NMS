@@ -1330,6 +1330,24 @@ runs:
         echo "✅ Other patches applied"
         echo "::endgroup::"
 
+    - name: Apply DRM flicker fix (explicit encoder clone masks)
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "::group::Apply DRM encoder clone fix"
+        cd "$COMMON_KERNEL_FOLDER"
+        P="$GITHUB_WORKSPACE/patches/6.6/drm_atomic_clones_explicit.patch"
+        if patch -p1 -R --dry-run -s -f -F0 < "$P" >/dev/null 2>&1; then
+          echo "DRM encoder clone fix already present"
+        else
+          patch -p1 -F0 --no-backup-if-mismatch < "$P"
+        fi
+        grep -q "encoder_clones_explicit" include/drm/drm_mode_config.h
+        grep -q "encoder_clones_explicit" drivers/gpu/drm/drm_atomic_helper.c
+        grep -q "encoder_clones_explicit" drivers/gpu/drm/drm_mode_config.c
+        echo "✅ DRM encoder clone fix applied"
+        echo "::endgroup::"
+
     - name: Apply Optimisation Patches
       if: ${{ env.OP_OPT == 'true' }}
       shell: bash
