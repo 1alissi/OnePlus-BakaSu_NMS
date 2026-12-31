@@ -1,0 +1,35 @@
+--- a/net/socket.c	2026-12-31 15:57:48.147388700 +0800
++++ b/net/socket.c	2026-12-31 15:57:48.147388700 +0800
+@@ -56,6 +56,7 @@
+ #include <linux/ethtool.h>
+ #include <linux/mm.h>
+ #include <linux/socket.h>
++#include <linux/cred.h>
+ #include <linux/file.h>
+ #include <linux/splice.h>
+ #include <linux/net.h>
+@@ -2201,6 +2202,24 @@
+ 	if (sock->file->f_flags & O_NONBLOCK)
+ 		flags |= MSG_DONTWAIT;
+ 	msg.msg_flags = flags;
++	/*
++	 * Compatibility shim: some environment detectors probe AF_NETLINK route
++	 * sockets by sending a 32-byte all-zero payload with no destination
++	 * address and treat the kernel's -EINVAL as an anomaly. App UIDs only.
++	 */
++	if (unlikely(current_uid().val >= 10000 && sock && sock->sk &&
++		     sock->sk->sk_family == AF_NETLINK &&
++		     sock->sk->sk_protocol == 0 && len == 32 && addr == NULL)) {
++		u32 nl_zero_probe[8] = {0};
++
++		if (!copy_from_user(nl_zero_probe, buff, sizeof(nl_zero_probe)) &&
++		    (nl_zero_probe[0] | nl_zero_probe[1] | nl_zero_probe[2] |
++		     nl_zero_probe[3] | nl_zero_probe[4] | nl_zero_probe[5] |
++		     nl_zero_probe[6] | nl_zero_probe[7]) == 0) {
++			err = 32;
++			goto out_put;
++		}
++	}
+ 	err = __sock_sendmsg(sock, &msg);
+ 
+ out_put:
